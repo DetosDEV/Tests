@@ -1,5 +1,5 @@
 -- Discord: prorsole.dev | Roblox: cobra1313
--- Connected Discord GitHub
+-- Connected Discord-GitHub
 --!strict
 
 -- Grenade launcher system, server side
@@ -258,10 +258,17 @@ local function hasLineOfSight(origin: Vector3, target: BasePart): boolean
 end
 
 local function pushAssembly(assembly: BasePart, origin: Vector3, alpha: number)
-	-- player characters are owned by their client, pushing them from here gets overwritten next frame
-	if assembly.Anchored or assembly:GetNetworkOwner() ~= nil then
+	-- player characters are controlled by their own client, pushing them from here gets overwritten next frame
+	local humanoid = getHumanoid(assembly)
+	if assembly.Anchored or (humanoid and Players:GetPlayerFromCharacter(humanoid.Parent)) then
 		return
 	end
+	-- roblox hands loose parts to the closest player's client automatically, and once that happens
+	-- the server's impulse gets ignored, so I take ownership back before pushing
+	if not assembly:CanSetNetworkOwnership() then
+		return
+	end
+	assembly:SetNetworkOwner(nil)
 	local offset = assembly.Position - origin
 	local direction = if offset.Magnitude > 1e-3 then offset.Unit else Vector3.yAxis
 	-- multiplying by mass makes light and heavy stuff move at the same speed
